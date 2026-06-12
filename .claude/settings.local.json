@@ -3,7 +3,11 @@
     "allow": [
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(cd:*)",
-      "Bash(go build:*)"
+      "Bash(go build:*)",
+      "Bash(go run:*)",
+      "Bash(python -m json.tool)",
+      "Bash(python -c \":*)",
+      "Bash(PYTHONIOENCODING=utf-8 python -c \":*)"
     ]
   }
 }

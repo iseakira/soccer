@@ -1,9 +1,18 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+
+	"github.com/akira/wcup/internal/statsbomb"
+)
+
+const (
+	compID   = 43 // FIFA World Cup
+	seasonID = 3  // 2018
 )
 
 // MVP allowlist: 2018 World Cup
@@ -35,7 +44,66 @@ func main() {
 }
 
 func ingestMatch(matchID int) error {
-	// TODO: implement in Phase 1
-	_ = matchID
-	return fmt.Errorf("not yet implemented")
+	client := statsbomb.NewClient()
+
+	// Fetch match metadata
+	matches, err := client.Matches(compID, seasonID)
+	if err != nil {
+		return fmt.Errorf("fetch matches: %w", err)
+	}
+
+	var match statsbomb.MatchRaw
+	found := false
+	for _, m := range matches {
+		if m.MatchID == matchID {
+			match = m
+			found = true
+			break
+		}
+	}
+	if !found {
+		return fmt.Errorf("match %d not found in competition %d season %d", matchID, compID, seasonID)
+	}
+
+	fmt.Printf("  %s vs %s (%s)\n", match.HomeTeamName(), match.AwayTeamName(), match.StageName())
+
+	// Fetch events and lineups in sequence (could parallelize later)
+	events, err := client.Events(matchID)
+	if err != nil {
+		return fmt.Errorf("fetch events: %w", err)
+	}
+	fmt.Printf("  %d events loaded\n", len(events))
+
+	lineups, err := client.Lineups(matchID)
+	if err != nil {
+		return fmt.Errorf("fetch lineups: %w", err)
+	}
+	fmt.Printf("  %d lineup teams loaded\n", len(lineups))
+
+	// Parse
+	parsed, err := statsbomb.Parse(match, events, lineups)
+	if err != nil {
+		return fmt.Errorf("parse: %w", err)
+	}
+
+	fmt.Printf("  Goals: %d, Cards: %d, Big chances: %d, Players tracked: %d\n",
+		len(parsed.Goals), len(parsed.Cards), len(parsed.BigChances), len(parsed.PlayerStats))
+
+	// Write output
+	outDir := filepath.Join("data", "stories")
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return fmt.Errorf("mkdir: %w", err)
+	}
+
+	outPath := filepath.Join(outDir, fmt.Sprintf("%d.json", matchID))
+	data, err := json.MarshalIndent(parsed, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal: %w", err)
+	}
+
+	if err := os.WriteFile(outPath, data, 0o644); err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+
+	return nil
 }

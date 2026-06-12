@@ -1,0 +1,149 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.progress {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.dot:hover {
+  border-color: var(--accent);
+}
+
+.dotActive {
+  border-color: var(--accent);
+  background: var(--bg-card);
+  transform: scale(1.15);
+}
+
+.dotDone {
+  opacity: 0.5;
+}
+
+.dotIcon {
+  font-size: 0.75rem;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  text-align: center;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.minute {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.minuteNum {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+.icon {
+  font-size: 1.5rem;
+}
+
+.teamBadge {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border: 2px solid;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.title {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.narration {
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1.8;
+  max-width: 500px;
+}
+
+.vizWrapper {
+  margin-top: 0.5rem;
+  width: 100%;
+  max-width: 300px;
+}
+
+.pitchMini {
+  width: 100%;
+  border-radius: 6px;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.navBtn {
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.navBtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.navBtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.counter {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 1.25rem;
+    min-height: 240px;
+  }
+  .minuteNum {
+    font-size: 1.5rem;
+  }
+}

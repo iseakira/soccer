@@ -1,0 +1,49 @@
+:root {
+  --bg: #0a0f1a;
+  --bg-card: #141b2d;
+  --bg-card-hover: #1c2540;
+  --text: #e8eaed;
+  --text-muted: #8b95a5;
+  --accent: #4fc3f7;
+  --accent-gold: #ffd54f;
+  --green-pitch: #2e7d32;
+  --green-pitch-light: #43a047;
+  --yellow-card: #fdd835;
+  --red-card: #e53935;
+  --border: #2a3450;
+  --radius: 12px;
+  --font-sans: "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.attribution {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  padding: 1rem;
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+}

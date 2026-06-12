@@ -17,7 +17,11 @@
       "Bash(npm run:*)",
       "Bash(curl -s http://localhost:3000)",
       "Bash(curl -s -L http://localhost:3000)",
-      "Bash(taskkill //F //IM node.exe)"
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(mv data/players/5472.json data/players/3009.json)",
+      "Bash(mv data/players/5474.json data/players/20004.json)",
+      "Bash(mv data/players/5203.json data/players/2995.json)",
+      "Bash(mv data/players/6855.json data/players/3089.json)"
     ]
   }
 }

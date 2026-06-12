@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/akira/wcup/internal/model"
+	"github.com/akira/wcup/internal/narrator"
 	"github.com/akira/wcup/internal/statsbomb"
 )
 
@@ -22,6 +23,7 @@ var allowlist = []int{8658, 7580, 8650}
 func main() {
 	matchID := flag.Int("match", 0, "Single match ID to ingest")
 	all := flag.Bool("all", false, "Ingest all allowlisted matches")
+	noLLM := flag.Bool("no-llm", false, "Skip LLM narration (use templates only)")
 	flag.Parse()
 
 	var targets []int
@@ -30,13 +32,26 @@ func main() {
 	} else if *matchID != 0 {
 		targets = []int{*matchID}
 	} else {
-		fmt.Fprintln(os.Stderr, "Usage: ingest -match=<id> | -all")
+		fmt.Fprintln(os.Stderr, "Usage: ingest -match=<id> | -all [-no-llm]")
 		os.Exit(1)
 	}
 
+	// Initialize narrator (nil if no API key)
+	var narr *narrator.Narrator
+	if !*noLLM {
+		narr = narrator.New()
+		if narr == nil {
+			fmt.Println("ANTHROPIC_API_KEY not set — using template narration")
+		} else {
+			fmt.Println("Claude API enabled for narration")
+		}
+	} else {
+		fmt.Println("LLM narration skipped (--no-llm)")
+	}
+
 	for _, id := range targets {
-		fmt.Printf("Ingesting match %d...\n", id)
-		if err := ingestMatch(id); err != nil {
+		fmt.Printf("\nIngesting match %d...\n", id)
+		if err := ingestMatch(id, narr); err != nil {
 			fmt.Fprintf(os.Stderr, "Error ingesting match %d: %v\n", id, err)
 			os.Exit(1)
 		}
@@ -44,7 +59,7 @@ func main() {
 	}
 }
 
-func ingestMatch(matchID int) error {
+func ingestMatch(matchID int, narr *narrator.Narrator) error {
 	client := statsbomb.NewClient()
 
 	// Fetch match metadata
@@ -68,7 +83,6 @@ func ingestMatch(matchID int) error {
 
 	fmt.Printf("  %s vs %s (%s)\n", match.HomeTeamName(), match.AwayTeamName(), match.StageName())
 
-	// Fetch events and lineups in sequence (could parallelize later)
 	events, err := client.Events(matchID)
 	if err != nil {
 		return fmt.Errorf("fetch events: %w", err)
@@ -81,7 +95,6 @@ func ingestMatch(matchID int) error {
 	}
 	fmt.Printf("  %d lineup teams loaded\n", len(lineups))
 
-	// Parse
 	parsed, err := statsbomb.Parse(match, events, lineups)
 	if err != nil {
 		return fmt.Errorf("parse: %w", err)
@@ -90,10 +103,25 @@ func ingestMatch(matchID int) error {
 	fmt.Printf("  Goals: %d, Cards: %d, Big chances: %d, Players tracked: %d\n",
 		len(parsed.Goals), len(parsed.Cards), len(parsed.BigChances), len(parsed.PlayerStats))
 
-	// Convert to MatchStory
+	// Convert to MatchStory (template narration)
 	story := model.Convert(parsed)
 	fmt.Printf("  Scenes: %d, Intro slides: %d, Players: %d\n",
 		len(story.Scenes), len(story.Intro), len(story.Players))
+
+	// Load player facts
+	loadPlayerFacts(story, matchID)
+
+	// Apply LLM narration if available
+	if narr != nil {
+		fmt.Println("  Generating Claude narration...")
+		result, err := narr.GenerateNarration(story)
+		if err != nil {
+			fmt.Printf("  WARNING: LLM narration failed, using templates: %v\n", err)
+		} else {
+			applyNarration(story, result)
+			fmt.Println("  Claude narration applied")
+		}
+	}
 
 	// Write output
 	outDir := filepath.Join("data", "stories")
@@ -112,4 +140,64 @@ func ingestMatch(matchID int) error {
 	}
 
 	return nil
+}
+
+func applyNarration(story *model.MatchStory, result *narrator.NarrationResult) {
+	// Apply intro context narration
+	if result.Intro != "" {
+		for i := range story.Intro {
+			if story.Intro[i].Kind == "context" {
+				story.Intro[i].Body = result.Intro
+				break
+			}
+		}
+	}
+
+	// Apply scene narrations
+	for i := 0; i < len(story.Scenes) && i < len(result.Scenes); i++ {
+		if result.Scenes[i].Title != "" {
+			story.Scenes[i].Title = result.Scenes[i].Title
+		}
+		if result.Scenes[i].Narration != "" {
+			story.Scenes[i].Narration = result.Scenes[i].Narration
+		}
+	}
+}
+
+func loadPlayerFacts(story *model.MatchStory, matchID int) {
+	factsDir := filepath.Join("data", "players")
+	entries, err := os.ReadDir(factsDir)
+	if err != nil {
+		return
+	}
+
+	// Load all player fact files
+	type playerFactFile struct {
+		PlayerID int          `json:"player_id"`
+		Name     string       `json:"name"`
+		Facts    []model.Fact `json:"facts"`
+	}
+
+	factDB := map[int][]model.Fact{}
+	for _, e := range entries {
+		if filepath.Ext(e.Name()) != ".json" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(factsDir, e.Name()))
+		if err != nil {
+			continue
+		}
+		var pf playerFactFile
+		if err := json.Unmarshal(data, &pf); err != nil {
+			continue
+		}
+		factDB[pf.PlayerID] = pf.Facts
+	}
+
+	// Apply facts to players
+	for i := range story.Players {
+		if facts, ok := factDB[story.Players[i].ID]; ok {
+			story.Players[i].Facts = facts
+		}
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/akira/wcup/internal/model"
 	"github.com/akira/wcup/internal/statsbomb"
 )
 
@@ -89,6 +90,11 @@ func ingestMatch(matchID int) error {
 	fmt.Printf("  Goals: %d, Cards: %d, Big chances: %d, Players tracked: %d\n",
 		len(parsed.Goals), len(parsed.Cards), len(parsed.BigChances), len(parsed.PlayerStats))
 
+	// Convert to MatchStory
+	story := model.Convert(parsed)
+	fmt.Printf("  Scenes: %d, Intro slides: %d, Players: %d\n",
+		len(story.Scenes), len(story.Intro), len(story.Players))
+
 	// Write output
 	outDir := filepath.Join("data", "stories")
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
@@ -96,7 +102,7 @@ func ingestMatch(matchID int) error {
 	}
 
 	outPath := filepath.Join(outDir, fmt.Sprintf("%d.json", matchID))
-	data, err := json.MarshalIndent(parsed, "", "  ")
+	data, err := json.MarshalIndent(story, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal: %w", err)
 	}

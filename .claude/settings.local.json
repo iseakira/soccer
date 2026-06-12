@@ -7,7 +7,17 @@
       "Bash(go run:*)",
       "Bash(python -m json.tool)",
       "Bash(python -c \":*)",
-      "Bash(PYTHONIOENCODING=utf-8 python -c \":*)"
+      "Bash(PYTHONIOENCODING=utf-8 python -c \":*)",
+      "Bash(curl -s http://localhost:8080/api/matches/8658)",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(f''''matchId={d[\"\"matchId\"\"]} scenes={len\\(d[\"\"scenes\"\"]\\)} players={len\\(d[\"\"players\"\"]\\)}''''\\)\")",
+      "Bash(taskkill //F //IM server.exe)",
+      "Bash(pkill -f \"cmd/server\")",
+      "Bash(kill %1)",
+      "Bash(npx create-next-app@latest . --typescript --app --eslint --no-tailwind --no-src-dir --import-alias \"@/*\" --use-npm --yes)",
+      "Bash(npm run:*)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(curl -s -L http://localhost:3000)",
+      "Bash(taskkill //F //IM node.exe)"
     ]
   }
 }
